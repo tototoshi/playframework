@@ -9,20 +9,37 @@ import scala.concurrent.Future
 trait ActionBuilderMethods[+R[_], B] { self: ActionBuilder[R, B] =>
 
   /**
-   * Constructs an `Action` that returns a future of a result, with default content.
+   * Constructs an `Action` with default content, passing the request as a context parameter.
+   *
+   * For example:
+   * {{{
+   * val echo = Action.handle {
+   *   Ok("Got request [" + summon[Request[?]] + "]")
+   * }
+   * }}}
    *
    * @param block the action code
    * @return an action
    */
-  final def handle(block: R[B] ?=> Future[Result]): Action[B] =
-    async(request => block(using request))
+  final def handle(block: R[B] ?=> Result): Action[B] =
+    apply(request => block(using request))
 
   /**
-   * Constructs an `Action` with the given [[BodyParser]] that returns a future of a result.
+   * Constructs an `Action` that returns a future of a result, with default content, passing the request as a
+   * context parameter.
+   *
+   * For example:
+   * {{{
+   * val hello = Action.handleAsync {
+   *   ws.url(summon[Request[?]].getQueryString("url").get).get().map { r =>
+   *     if (r.status == 200) Ok("The website is up") else NotFound("The website is down")
+   *   }
+   * }
+   * }}}
    *
    * @param block the action code
    * @return an action
    */
-  final def handle[A](bodyParser: BodyParser[A])(block: R[A] ?=> Future[Result]): Action[A] =
-    async(bodyParser)(request => block(using request))
+  final def handleAsync(block: R[B] ?=> Future[Result]): Action[B] =
+    async(request => block(using request))
 }
